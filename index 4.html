@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EarnPay — Finance Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #131722;
+      --surface-2: #191f2e;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f4f6fb;
+      --muted: #9aa3b8;
+      --accent: #7c5cff;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f8;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #5b657a;
+      --accent: #5b3df5;
+      --accent-2: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Winter snow overlay */
+    #snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      overflow: hidden;
+      display: none;
+    }
+    #snow-layer.active {
+      display: block;
+    }
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 255, 255, 0.78);
+      user-select: none;
+      animation: fall linear infinite;
+    }
+    [data-theme="light"] .snowflake {
+      color: rgba(91, 61, 245, 0.35);
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #38bdf8);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    .avatar-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), #22c55e);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.03em;
+      display: inline-grid;
+      place-items: center;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .profile-menu-wrap {
+      position: relative;
+    }
+
+    .profile-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .profile-trigger:hover {
+      background: var(--surface-2);
+    }
+
+    .profile-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 256px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 8px;
+      z-index: 50;
+    }
+
+    .dropdown-header {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .dropdown-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .dropdown-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dropdown-item:hover {
+      background: var(--surface-2);
+    }
+    .dropdown-item.danger {
+      color: var(--danger);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--surface-2);
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      background: var(--accent);
+    }
+    .btn-success {
+      background: var(--accent-2);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Sub-navigation tabs inside signed-in app */
+    .subnav {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .subnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .subnav-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Auth Screen */
+    .auth-wrap {
+      max-width: 440px;
+      margin: 36px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 22px;
+    }
+
+    .auth-tab {
+      padding: 9px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+      border-color: var(--accent);
+    }
+
+    .auth-msg {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      min-height: 20px;
+    }
+    .auth-msg.error {
+      color: var(--danger);
+    }
+    .auth-msg.ok {
+      color: var(--accent-2);
+    }
+
+    .demo-hint {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Dashboard layout */
+    .welcome-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 14px 6px 8px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .user-pill strong {
+      color: var(--text);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .verify-withdraw-card {
+      margin-bottom: 20px;
+    }
+    .verify-header-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .verify-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .verify-status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 10px 0 12px;
+      font-size: 0.9rem;
+    }
+    .badge-not-verified {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .badge-verified {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .badge-frozen {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.22);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .verify-warning-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+    .verify-submit-btn {
+      width: 100%;
+      border: none;
+      background: #991b1b;
+      color: #ffffff;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+    }
+    .verify-submit-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .verify-submit-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+    .verify-submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .withdraw-card {
+      margin-bottom: 20px;
+    }
+    .balance-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .balance-strip-label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .balance-strip-amount {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .method-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .method-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .field-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .my-withdrawals-box {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .my-withdrawals-empty {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .my-withdrawals-icon {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+    .withdrawal-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      margin-bottom: 8px;
+    }
+
+    .global-bank-card {
+      margin-bottom: 20px;
+    }
+    .global-bank-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .bank-matches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+    .bank-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bank-chip:hover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-label {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .balance-val {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .bonus-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      background: radial-gradient(circle at 85% 30%, rgba(124, 92, 255, 0.22), rgba(19, 23, 34, 0.96) 65%);
+      border: 1px solid rgba(139, 111, 255, 0.35);
+      border-radius: 20px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    [data-theme="light"] .bonus-banner {
+      background: radial-gradient(circle at 85% 30%, rgba(91, 61, 245, 0.12), #ffffff 70%);
+      border: 1px solid rgba(91, 61, 245, 0.25);
+    }
+
+    .bonus-pill {
+      display: inline-block;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #c4b5fd;
+      background: rgba(124, 92, 255, 0.16);
+      border: 1px solid rgba(139, 111, 255, 0.45);
+    }
+
+    [data-theme="light"] .bonus-pill {
+      color: var(--accent);
+      background: rgba(91, 61, 245, 0.1);
+      border-color: rgba(91, 61, 245, 0.3);
+    }
+
+    .bonus-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .bonus-desc {
+      font-size: 0.92rem;
+      color: var(--muted);
+      max-width: 600px;
+    }
+
+    .bonus-cta-btn {
+      margin-top: 4px;
+      border: none;
+      background: #7c6cf0;
+      color: #ffffff;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+    .bonus-cta-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    .bonus-cta-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .bonus-cta-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .status-chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+      color: var(--accent-2);
+    }
+    .status-chip.claimed {
+      background: color-mix(in srgb, var(--muted) 18%, transparent);
+      color: var(--muted);
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .tx-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .amt-pos {
+      color: var(--accent-2);
+      font-weight: 700;
+    }
+    .amt-neg {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      font-size: 0.88rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="snow-layer" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">E</div>
+      <span>EarnPay</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn btn-sm" id="theme-toggle" type="button">Light Mode</button>
+      <button class="btn btn-sm" id="snow-toggle" type="button">Winter: Off</button>
+
+      <!-- Top-right avatar initials badge + profile dropdown menu -->
+      <div id="profile-menu-wrap" class="profile-menu-wrap hidden">
+        <button id="profile-menu-btn" class="profile-trigger" type="button" aria-expanded="false" aria-haspopup="menu">
+          <span id="topbar-avatar" class="avatar-circle" aria-hidden="true"></span>
+          <span id="topbar-short-name">Account</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
+          <div class="dropdown-header">
+            <div id="dropdown-full-name" class="dropdown-name">Member</div>
+            <div id="dropdown-email" class="dropdown-meta">member@example.com</div>
+            <div id="dropdown-paytag" class="dropdown-meta" style="color: var(--accent); font-weight: 600;">@member</div>
+          </div>
+          <button id="dropdown-dashboard-btn" class="dropdown-item" type="button" role="menuitem">
+            <span>Dashboard</span>
+          </button>
+          <button id="dropdown-settings-btn" class="dropdown-item" type="button" role="menuitem">
+            <span>Account &amp; Profile Settings</span>
+          </button>
+          <button id="dropdown-logout-btn" class="dropdown-item danger" type="button" role="menuitem">
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- AUTH VIEW (Login / Sign Up) -->
+    <section id="auth-view" class="auth-wrap">
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" id="tab-login" type="button" role="tab">Log In</button>
+        <button class="auth-tab" id="tab-signup" type="button" role="tab">Sign Up</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form">
+        <h1 style="font-size: 1.35rem; margin-bottom: 6px;">Welcome back</h1>
+        <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 18px;">
+          Sign in with your email or @PayTag to access your EarnPay wallet.
+        </p>
+
+        <div class="field">
+          <label for="login-identifier">Email or @PayTag</label>
+          <input id="login-identifier" type="text" placeholder="you@example.com or @paytag" required />
+        </div>
+
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Enter your password" required />
+        </div>
+
+        <button class="btn btn-primary" style="width: 100%;" type="submit">Log In to EarnPay</button>
+        <div id="login-msg" class="auth-msg"></div>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="signup-form" class="hidden">
+        <h1 style="font-size: 1.35rem; margin-bottom: 6px;">Create your account</h1>
+        <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 18px;">
+          Enter your full name to personalize your greeting, initials badge, and @PayTag.
+        </p>
+
+        <div class="field">
+          <label for="signup-name">Full Name</label>
+          <input id="signup-name" name="fullName" type="text" placeholder="Enter your full name" required />
+        </div>
+
+        <div class="field">
+          <label for="signup-paytag">@PayTag Handle</label>
+          <input id="signup-paytag" type="text" placeholder="yourpaytag" required />
+        </div>
+
+        <div class="field">
+          <label for="signup-email">Email Address</label>
+          <input id="signup-email" type="email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="field">
+          <label for="signup-password">Password (min 6 chars)</label>
+          <input id="signup-password" type="password" minlength="6" placeholder="Create a password" required />
+        </div>
+
+        <button class="btn btn-primary" style="width: 100%;" type="submit">Create EarnPay Account</button>
+        <div id="signup-msg" class="auth-msg"></div>
+      </form>
+
+      <div class="demo-hint">
+        <strong>Saved locally:</strong> Your signed-in name, email, initials, and balances persist in <code>localStorage</code> under <code>currentUser</code> across page refreshes until you click <strong>Sign out</strong>.
+        <div style="margin-top: 8px;">
+          <button class="btn btn-sm" id="fill-demo-btn" type="button">Fill Sample Credentials</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIGNED-IN APP SHELL -->
+    <section id="app-shell" class="hidden">
+      <nav class="subnav" aria-label="Account sections">
+        <button id="nav-dashboard" class="subnav-btn active" type="button">Dashboard</button>
+        <button id="nav-settings" class="subnav-btn" type="button">Account &amp; Profile Settings</button>
+      </nav>
+
+      <!-- DASHBOARD TAB -->
+      <div id="dashboard-view">
+        <div class="welcome-row">
+          <div>
+            <h1 id="welcome-title" style="font-size: 1.55rem;">Good morning</h1>
+            <p style="color: var(--muted); font-size: 0.9rem;">
+              Manage your balance, send instant @PayTag transfers, and request bank payouts.
+            </p>
+          </div>
+          <div class="user-pill">
+            <span id="dash-avatar" class="avatar-circle" aria-hidden="true"></span>
+            <div>
+              <div><strong id="current-name">Member</strong> · <span id="current-paytag" style="font-weight: 700; color: var(--accent);">@member</span></div>
+              <div id="current-email" style="font-size: 0.78rem; color: var(--muted);">member@example.com</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="welcome-bonus-card" class="bonus-banner hidden">
+          <span class="bonus-pill">NEW USERS ONLY · ONE-TIME CLAIM</span>
+          <h2 class="bonus-title" style="margin-bottom: 0;">Claim your $10,000.00 New User Welcome Bonus</h2>
+          <p id="bonus-copy" class="bonus-desc">
+            Exclusive to new EarnPay accounts. Claim once to add $10,000.00 to your available balance.
+          </p>
+          <button class="bonus-cta-btn" id="claim-bonus-btn" type="button">Claim $10,000.00</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-label">Available Balance</div>
+            <div class="balance-val" id="stat-balance">$0.00</div>
+            <div class="tx-sub">Ready for @PayTag transfers &amp; withdrawals</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Total Sent</div>
+            <div class="balance-val" id="stat-sent">$0.00</div>
+            <div class="tx-sub">Peer-to-peer @PayTag activity</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Total Withdrawn</div>
+            <div class="balance-val" id="stat-withdrawn">$0.00</div>
+            <div class="tx-sub">Bank payout requests</div>
+          </div>
+        </div>
+
+                                <!-- WITHDRAW FUNDS & ACCOUNT VERIFICATION MODULE (image_e4eb9f.jpg) -->
+        <div class="card verify-withdraw-card">
+          <h2 style="font-size: 1.3rem; margin-bottom: 6px;">Withdraw Funds</h2>
+          <p class="verify-header-desc">
+            Transfer funds to your external account. Withdrawals are requests — EarnPay reviews and processes each one, and the payout is made outside the app. Your balance is debited when you submit.
+          </p>
+
+          <div class="verify-box">
+            <h3 style="font-size: 1.05rem; font-weight: 700;">Verify your account to withdraw</h3>
+            <div class="verify-status-row">
+              <span>Your verification status:</span>
+              <span id="account-verify-badge" class="badge-not-verified">Not Verified</span>
+            </div>
+            <p class="tx-sub" style="margin-bottom: 14px; font-size: 0.86rem;">
+              Enter the verification code you received from the EarnPay team
+            </p>
+
+            <form id="account-verify-form">
+              <div class="field" style="margin-bottom: 8px;">
+                <label for="account-verify-code-input">Verification code</label>
+                <input
+                  id="account-verify-code-input"
+                  type="text"
+                  placeholder="EP-849201-736410"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+
+              <div class="verify-warning-note">
+                <span aria-hidden="true">⚠</span>
+                <span>Double-check your code — entering an incorrect code will freeze your account.</span>
+              </div>
+
+              <button id="account-verify-submit-btn" class="verify-submit-btn" type="submit">
+                Verify with code
+              </button>
+              <div id="account-verify-msg" class="auth-msg"></div>
+            </form>
+          </div>
+        </div>
+
+        <!-- WITHDRAWAL MODULE (image_ae8837.jpg) -->
+        <div class="card withdraw-card">
+          <div class="balance-strip">
+            <span class="balance-strip-label">Available Balance</span>
+            <span class="balance-strip-amount" id="withdraw-available-balance">$0.00</span>
+          </div>
+
+          <form id="method-withdraw-form">
+            <div class="field">
+              <label for="withdraw-method-amount">Amount to Withdraw</label>
+              <input
+                id="withdraw-method-amount"
+                type="number"
+                step="0.01"
+                min="1000"
+                placeholder="5000"
+                required
+              />
+              <div class="field-note">Minimum withdrawal: $1,000.00</div>
+            </div>
+
+            <div class="field">
+              <label for="withdraw-method-select">Withdrawal Method</label>
+              <div class="method-row">
+                <span id="withdraw-method-badge" class="method-badge" aria-hidden="true">B</span>
+                <select id="withdraw-method-select" required>
+                  <option value="Bank Account" selected>Bank Account</option>
+                  <option value="Chime">Chime</option>
+                  <option value="PayPal">PayPal</option>
+                  <option value="Cash App">Cash App</option>
+                  <option value="Venmo">Venmo</option>
+                  <option value="Apple Pay">Apple Pay</option>
+                  <option value="Zelle">Zelle</option>
+                  <option value="Interac e-Transfer (Canada)">Interac e-Transfer (Canada)</option>
+                  <option value="Wise">Wise</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label id="withdraw-destination-label" for="withdraw-destination-input">Bank Account / Destination Details</label>
+              <input
+                id="withdraw-destination-input"
+                type="text"
+                placeholder="Enter account number or routing/details"
+                required
+              />
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%; padding: 12px 16px; border-radius: 12px;" type="submit">
+              Withdraw Funds
+            </button>
+            <div id="method-withdraw-msg" class="auth-msg"></div>
+          </form>
+
+          <div class="my-withdrawals-box">
+            <h2 style="margin-bottom: 10px;">My withdrawals</h2>
+            <div id="my-withdrawals-list"></div>
+          </div>
+        </div>
+
+        <!-- GLOBAL BANK PAYOUT / WITHDRAWAL MODULE -->
+        <div class="card global-bank-card">
+          <h2>Global Bank Payouts</h2>
+          <p class="tx-sub" style="margin-bottom: 14px;">
+            Search banks worldwide, choose a region and country, and enter your account and routing details.
+          </p>
+
+          <form id="global-bank-form">
+            <div class="field">
+              <label for="global-bank-search">Search Banks Worldwide</label>
+              <input
+                id="global-bank-search"
+                type="text"
+                placeholder="Type bank name to search globally..."
+                autocomplete="off"
+              />
+              <div id="global-bank-suggestions" class="bank-matches"></div>
+            </div>
+
+            <div class="global-bank-grid">
+              <div class="field">
+                <label for="global-region-select">Select Region</label>
+                <select id="global-region-select" required>
+                  <option value="">Choose region</option>
+                  <option value="North America">North America (3 countries)</option>
+                  <option value="Europe">Europe (23 countries)</option>
+                  <option value="Asia Pacific">Asia Pacific (16 countries)</option>
+                  <option value="Middle East">Middle East (10 countries)</option>
+                  <option value="Africa">Africa (14 countries)</option>
+                  <option value="South America">South America (10 countries)</option>
+                  <option value="Central America & Caribbean">Central America &amp; Caribbean (10 countries)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="global-country-select">Country</label>
+                <select id="global-country-select" required>
+                  <option value="">Choose country</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="global-account-number">Account Number</label>
+                <input
+                  id="global-account-number"
+                  type="text"
+                  placeholder="Enter account number"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="global-routing-number">Routing Number</label>
+                <input
+                  id="global-routing-number"
+                  type="text"
+                  placeholder="Enter routing number"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="global-bank-grid" style="margin-top: 2px;">
+              <div class="field">
+                <label for="global-selected-bank">Selected Bank</label>
+                <input
+                  id="global-selected-bank"
+                  type="text"
+                  placeholder="Bank of America"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="global-payout-amount">Payout Amount (USD)</label>
+                <input
+                  id="global-payout-amount"
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  placeholder="250.00"
+                  required
+                />
+              </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Submit Global Bank Payout</button>
+          </form>
+        </div>
+
+        <div class="grid-2">
+          <!-- SEND @PAYTAG -->
+          <div class="card">
+            <h2>Send via @PayTag</h2>
+            <form id="transfer-form">
+              <div class="field">
+                <label for="transfer-tag">Recipient @PayTag</label>
+                <input id="transfer-tag" type="text" placeholder="@recipient" required />
+              </div>
+              <div class="field">
+                <label for="transfer-amount">Amount (USD)</label>
+                <input id="transfer-amount" type="number" step="0.01" min="1" placeholder="150.00" required />
+              </div>
+              <div class="field">
+                <label for="transfer-note">Note (optional)</label>
+                <input id="transfer-note" type="text" placeholder="Invoice / payout" />
+              </div>
+              <button class="btn btn-primary" style="width: 100%;" type="submit">Send Money</button>
+            </form>
+          </div>
+
+          <!-- WITHDRAW -->
+          <div class="card">
+            <h2>Withdraw to Bank</h2>
+            <form id="withdraw-form">
+              <div class="field">
+                <label for="withdraw-bank">Bank Destination</label>
+                <select id="withdraw-bank" required>
+                  <option value="Bank of America (BoA)">Bank of America (BoA)</option>
+                  <option value="BMO">BMO</option>
+                  <option value="Chase">Chase</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="withdraw-amount">Withdrawal Amount (USD)</label>
+                <input id="withdraw-amount" type="number" step="0.01" min="1" placeholder="500.00" required />
+              </div>
+              <div class="field">
+                <label for="withdraw-account">Account Last 4 Digits</label>
+                <input id="withdraw-account" type="text" maxlength="4" pattern="\d{4}" placeholder="4821" required />
+              </div>
+              <button class="btn" style="width: 100%;" type="submit">Request Withdrawal</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Activity</h2>
+          <div id="tx-list" class="tx-list"></div>
+        </div>
+      </div>
+
+      <!-- ACCOUNT & PROFILE SETTINGS TAB -->
+      <div id="settings-view" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Profile &amp; Account Settings</h2>
+            <p style="font-size: 0.86rem; color: var(--muted); margin-bottom: 16px;">
+              Update your full name, email address, or @PayTag handle. Your initials badge, greeting, and profile menu update immediately.
+            </p>
+
+            <form id="profile-settings-form">
+              <div class="field">
+                <label for="settings-fullname">Full Name</label>
+                <input id="settings-fullname" name="fullName" type="text" required />
+              </div>
+
+              <div class="field">
+                <label for="settings-email">Email Address</label>
+                <input id="settings-email" name="email" type="email" required />
+              </div>
+
+              <div class="field">
+                <label for="settings-paytag">@PayTag Handle</label>
+                <input id="settings-paytag" name="paytag" type="text" required />
+              </div>
+
+              <button class="btn btn-primary" type="submit">Save Profile Changes</button>
+              <div id="settings-msg" class="auth-msg"></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Identity Preview</h2>
+            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
+              <span id="settings-avatar" class="avatar-circle" style="width: 52px; height: 52px; font-size: 1.05rem;"></span>
+              <div>
+                <div id="settings-preview-name" style="font-weight: 700; font-size: 1.05rem;">Member</div>
+                <div id="settings-preview-email" style="font-size: 0.86rem; color: var(--muted);">member@example.com</div>
+                <div id="settings-preview-paytag" style="font-size: 0.84rem; color: var(--accent); font-weight: 600;">@member</div>
+              </div>
+            </div>
+            <div class="tx-sub">
+              Generated Initials: <strong id="settings-preview-initials" style="color: var(--text);">—</strong>
+            </div>
+            <div class="tx-sub" style="margin-top: 6px;">
+              Storage Key: <code>currentUser</code> in <code>localStorage</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const USERS_KEY = "earnpay_auth_users_v1";
+    const CURRENT_USER_KEY = "currentUser";
+    const SESSION_KEY = "earnpay_auth_session_v1";
+    const PROFILE_KEY = "earnpay_active_profile_v1";
+    const PREFS_KEY = "earnpay_prefs_v1";
+
+    let appState = {
+      currentUser: null,
+      users: [],
+      activeTab: "dashboard",
+      menuOpen: false,
+    };
+
+    const SUPABASE_CFG = window.EARNPAY_SUPABASE || null;
+
+    const fmt = (n) =>
+      new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(n) || 0);
+
+    const normalizeTag = (raw) => {
+      const cleaned = (raw || "").trim().toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9_]/g, "");
+      return cleaned ? "@" + cleaned : "@user";
+    };
+
+    const getInitials = (fullName) => {
+      const parts = String(fullName || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (parts.length === 0) return "EP";
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    };
+
+    const getFirstName = (fullName) => {
+      const parts = String(fullName || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      return parts.length > 0 ? parts[0] : "Member";
+    };
+
+    const getTimeOfDayGreeting = (fullName) => {
+      const hour = new Date().getHours();
+      let period = "Good evening";
+      if (hour < 12) period = "Good morning";
+      else if (hour < 18) period = "Good afternoon";
+      return `${period}, ${getFirstName(fullName)}`;
+    };
+
+    async function syncUserToSupabase(user) {
+      if (!SUPABASE_CFG || !SUPABASE_CFG.url || !SUPABASE_CFG.anonKey) return;
+      const table = SUPABASE_CFG.table || "profiles";
+      try {
+        await fetch(`${SUPABASE_CFG.url.replace(/\/+$/, "")}/rest/v1/${table}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_CFG.anonKey,
+            Authorization: `Bearer ${SUPABASE_CFG.anonKey}`,
+            Prefer: "resolution=merge-duplicates",
+          },
+          body: JSON.stringify({
+            email: user.email,
+            full_name: user.fullName || user.name,
+            initials: getInitials(user.fullName || user.name),
+            paytag: user.paytag,
+            balance: user.balance,
+          }),
+        });
+      } catch (err) {
+        console.warn("Supabase sync skipped:", err);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function getPrefs() {
+      try {
+        return JSON.parse(localStorage.getItem(PREFS_KEY)) || { theme: "dark", snow: false };
+      } catch {
+        return { theme: "dark", snow: false };
+      }
+    }
+
+    function savePrefs(prefs) {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      applyPrefs(prefs);
+    }
+
+    function applyPrefs(prefs) {
+      document.documentElement.setAttribute("data-theme", prefs.theme || "dark");
+      document.getElementById("theme-toggle").textContent =
+        prefs.theme === "light" ? "Dark Mode" : "Light Mode";
+
+      const snowLayer = document.getElementById("snow-layer");
+      snowLayer.classList.toggle("active", Boolean(prefs.snow));
+      document.getElementById("snow-toggle").textContent = prefs.snow ? "Winter: On" : "Winter: Off";
+      if (prefs.snow && snowLayer.childElementCount === 0) {
+        for (let i = 0; i < 28; i++) {
+          const s = document.createElement("span");
+          s.className = "snowflake";
+          s.textContent = "❄";
+          s.style.left = Math.random() * 100 + "%";
+          s.style.fontSize = 10 + Math.random() * 10 + "px";
+          s.style.animationDuration = 6 + Math.random() * 8 + "s";
+          s.style.animationDelay = Math.random() * 6 + "s";
+          snowLayer.appendChild(s);
+        }
+      }
+    }
+
+    function loadUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function readStoredCurrentUser() {
+      try {
+        const raw = localStorage.getItem(CURRENT_USER_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        if (!parsed.fullName && !parsed.name && !parsed.email) return null;
+        const resolvedName = String(parsed.fullName || parsed.name || "").trim() || "Member";
+        const resolvedEmail = String(parsed.email || "").trim().toLowerCase();
+        return {
+          ...parsed,
+          fullName: resolvedName,
+          name: resolvedName,
+          initials: getInitials(resolvedName),
+          email: resolvedEmail,
+          paytag: parsed.paytag || normalizeTag(resolvedName),
+          balance: Number(parsed.balance || 0),
+          totalSent: Number(parsed.totalSent || 0),
+          totalWithdrawn: Number(parsed.totalWithdrawn || 0),
+          bonusClaimed: Boolean(parsed.bonusClaimed),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function saveActiveSession(user) {
+      if (!user) {
+        appState.currentUser = null;
+        appState.menuOpen = false;
+        localStorage.removeItem(CURRENT_USER_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(PROFILE_KEY);
+        return;
+      }
+      const cleanFullName = String(user.fullName || user.name || "").trim() || "Member";
+      const cleanEmail = String(user.email || "").trim().toLowerCase();
+      const initials = getInitials(cleanFullName);
+
+      const currentUserRecord = {
+        ...user,
+        fullName: cleanFullName,
+        name: cleanFullName,
+        email: cleanEmail,
+        initials,
+        updatedAt: new Date().toISOString(),
+      };
+
+      appState.currentUser = currentUserRecord;
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUserRecord));
+      localStorage.setItem(SESSION_KEY, cleanEmail);
+      localStorage.setItem(
+        PROFILE_KEY,
+        JSON.stringify({
+          fullName: cleanFullName,
+          name: cleanFullName,
+          email: cleanEmail,
+          paytag: user.paytag,
+          initials,
+          updatedAt: currentUserRecord.updatedAt,
+        })
+      );
+      syncUserToSupabase(currentUserRecord);
+    }
+
+    function getSessionEmail() {
+      const storedCurrent = readStoredCurrentUser();
+      if (storedCurrent && storedCurrent.email) {
+        return storedCurrent.email;
+      }
+      if (appState.currentUser && appState.currentUser.email) {
+        return String(appState.currentUser.email).toLowerCase();
+      }
+      return (localStorage.getItem(SESSION_KEY) || "").toLowerCase();
+    }
+
+    function getActiveUser() {
+      const storedCurrent = readStoredCurrentUser();
+      const users = loadUsers();
+      appState.users = users;
+
+      const email = (storedCurrent && storedCurrent.email) || getSessionEmail();
+      if (email) {
+        const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+        if (found) {
+          const resolvedName = String(found.fullName || found.name || storedCurrent?.fullName || "").trim() || "Member";
+          const hydrated = {
+            ...found,
+            fullName: resolvedName,
+            name: resolvedName,
+            initials: getInitials(resolvedName),
+          };
+          appState.currentUser = hydrated;
+          return hydrated;
+        }
+      }
+
+      if (storedCurrent) {
+        appState.currentUser = storedCurrent;
+        return storedCurrent;
+      }
+
+      appState.currentUser = null;
+      return null;
+    }
+
+    function restoreSessionOnLoad() {
+      const restored = readStoredCurrentUser();
+      const users = loadUsers();
+      appState.users = users;
+      if (restored) {
+        const matched = restored.email
+          ? users.find((u) => u.email.toLowerCase() === restored.email.toLowerCase())
+          : null;
+        const resolvedUser = matched
+          ? {
+              ...matched,
+              fullName: String(matched.fullName || matched.name || restored.fullName || "").trim() || "Member",
+              name: String(matched.fullName || matched.name || restored.fullName || "").trim() || "Member",
+              initials: getInitials(matched.fullName || matched.name || restored.fullName || ""),
+            }
+          : restored;
+        appState.currentUser = resolvedUser;
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(resolvedUser));
+        if (resolvedUser.email) {
+          localStorage.setItem(SESSION_KEY, resolvedUser.email);
+        }
+      } else {
+        appState.currentUser = null;
+      }
+    }
+
+    function updateActiveUser(mutator) {
+      const current = getActiveUser();
+      if (!current) return null;
+      const email = String(current.email || "").toLowerCase();
+      const users = loadUsers();
+      const idx = users.findIndex((u) => u.email.toLowerCase() === email);
+      if (idx !== -1) {
+        mutator(users[idx]);
+        users[idx].name = String(users[idx].fullName || users[idx].name || "").trim() || "Member";
+        users[idx].fullName = users[idx].name;
+        users[idx].initials = getInitials(users[idx].name);
+        saveUsers(users);
+        saveActiveSession(users[idx]);
+        return users[idx];
+      }
+      const standalone = { ...current };
+      mutator(standalone);
+      standalone.name = String(standalone.fullName || standalone.name || "").trim() || "Member";
+      standalone.fullName = standalone.name;
+      standalone.initials = getInitials(standalone.name);
+      saveActiveSession(standalone);
+      return standalone;
+    }
+
+    function setActiveTab(tab) {
+      appState.activeTab = tab;
+      appState.menuOpen = false;
+      render();
+    }
+
+    function syncSettingsInputs(user) {
+      if (!user) return;
+      const nameInput = document.getElementById("settings-fullname");
+      const emailInput = document.getElementById("settings-email");
+      const tagInput = document.getElementById("settings-paytag");
+      if (document.activeElement !== nameInput) nameInput.value = user.fullName || user.name || "";
+      if (document.activeElement !== emailInput) emailInput.value = user.email || "";
+      if (document.activeElement !== tagInput) tagInput.value = user.paytag || "";
+    }
+
+    function render() {
+      const user = getActiveUser();
+      const authView = document.getElementById("auth-view");
+      const appShell = document.getElementById("app-shell");
+      const profileMenuWrap = document.getElementById("profile-menu-wrap");
+      const dropdown = document.getElementById("profile-dropdown");
+      const menuBtn = document.getElementById("profile-menu-btn");
+
+      if (!user) {
+        authView.classList.remove("hidden");
+        appShell.classList.add("hidden");
+        profileMenuWrap.classList.add("hidden");
+        dropdown.classList.add("hidden");
+        return;
+      }
+
+      const displayName = String(user.fullName || user.name || "").trim() || "Member";
+      const firstName = getFirstName(displayName);
+      const initials = getInitials(displayName);
+
+      authView.classList.add("hidden");
+      appShell.classList.remove("hidden");
+      profileMenuWrap.classList.remove("hidden");
+
+      // Top-right avatar badge & profile dropdown menu
+      document.getElementById("topbar-avatar").textContent = initials;
+      document.getElementById("topbar-avatar").title = displayName;
+      document.getElementById("topbar-short-name").textContent = firstName;
+      document.getElementById("dropdown-full-name").textContent = displayName;
+      document.getElementById("dropdown-email").textContent = user.email;
+      document.getElementById("dropdown-paytag").textContent = user.paytag;
+
+      dropdown.classList.toggle("hidden", !appState.menuOpen);
+      menuBtn.setAttribute("aria-expanded", String(Boolean(appState.menuOpen)));
+
+      // Active sub-tab (Dashboard vs Account & Profile Settings)
+      const isSettings = appState.activeTab === "settings";
+      document.getElementById("dashboard-view").classList.toggle("hidden", isSettings);
+      document.getElementById("settings-view").classList.toggle("hidden", !isSettings);
+      document.getElementById("nav-dashboard").classList.toggle("active", !isSettings);
+      document.getElementById("nav-settings").classList.toggle("active", isSettings);
+
+      // Dashboard greeting & user pill
+      document.getElementById("welcome-title").textContent = getTimeOfDayGreeting(displayName);
+      document.getElementById("dash-avatar").textContent = initials;
+      document.getElementById("current-name").textContent = displayName;
+      document.getElementById("current-paytag").textContent = user.paytag;
+      document.getElementById("current-email").textContent = user.email;
+
+      // Profile & Account Settings identity preview
+      document.getElementById("settings-avatar").textContent = initials;
+      document.getElementById("settings-preview-name").textContent = displayName;
+      document.getElementById("settings-preview-email").textContent = user.email;
+      document.getElementById("settings-preview-paytag").textContent = user.paytag;
+      document.getElementById("settings-preview-initials").textContent = initials;
+      syncSettingsInputs(user);
+
+      // Account verification status badge & form state
+      const verifyBadge = document.getElementById("account-verify-badge");
+      const verifyInput = document.getElementById("account-verify-code-input");
+      const verifyBtn = document.getElementById("account-verify-submit-btn");
+      const isFrozen = Boolean(user.accountFrozen);
+      const isVerified = Boolean(user.accountVerified);
+
+      if (isFrozen) {
+        verifyBadge.textContent = "Frozen";
+        verifyBadge.className = "badge-frozen";
+        verifyInput.disabled = true;
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Account Frozen";
+      } else if (isVerified) {
+        verifyBadge.textContent = "Verified";
+        verifyBadge.className = "badge-verified";
+        verifyInput.disabled = true;
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Account Verified";
+      } else {
+        verifyBadge.textContent = "Not Verified";
+        verifyBadge.className = "badge-not-verified";
+        verifyInput.disabled = false;
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = "Verify with code";
+      }
+
+      // Stats
+      document.getElementById("stat-balance").textContent = fmt(user.balance);
+      document.getElementById("stat-sent").textContent = fmt(user.totalSent);
+      document.getElementById("stat-withdrawn").textContent = fmt(user.totalWithdrawn);
+
+      // Bonus card: shown & claimable ONLY when user created a new account and hasn't claimed yet
+      const bonusCard = document.getElementById("welcome-bonus-card");
+      const bonusCopy = document.getElementById("bonus-copy");
+      const claimBtn = document.getElementById("claim-bonus-btn");
+      const canClaim = Boolean(user.isNewAccount && user.canClaimBonus && !user.bonusClaimed);
+
+      if (canClaim) {
+        bonusCard.classList.remove("hidden");
+        bonusCopy.textContent =
+          "Exclusive to new EarnPay accounts. Claim once to add $10,000.00 to your available balance.";
+        claimBtn.disabled = false;
+        claimBtn.textContent = "Claim $10,000.00";
+      } else if (user.isNewAccount && user.bonusClaimed) {
+        bonusCard.classList.remove("hidden");
+        bonusCopy.textContent =
+          "You have already claimed your one-time $10,000.00 New User Welcome Bonus on this account.";
+        claimBtn.disabled = true;
+        claimBtn.textContent = "Bonus Claimed";
+      } else {
+        bonusCard.classList.add("hidden");
+        claimBtn.disabled = true;
+      }
+
+      // Withdrawal balance strip & My withdrawals list
+      document.getElementById("withdraw-available-balance").textContent = fmt(user.balance);
+      const withdrawalsListEl = document.getElementById("my-withdrawals-list");
+      const withdrawals = Array.isArray(user.withdrawals) ? user.withdrawals : [];
+      if (withdrawals.length === 0) {
+        withdrawalsListEl.innerHTML = `
+          <div class="my-withdrawals-empty">
+            <div class="my-withdrawals-icon" aria-hidden="true">🏦</div>
+            <div><strong>No withdrawals found.</strong></div>
+          </div>`;
+      } else {
+        withdrawalsListEl.innerHTML = withdrawals
+          .map(
+            (w) => `
+          <div class="withdrawal-item">
+            <div>
+              <div><strong>${w.method}</strong> · <span class="status-chip">${w.status || "Pending"}</span></div>
+              <div class="tx-sub">${w.destination} • ${w.date}</div>
+            </div>
+            <div class="amt-neg">-${fmt(w.amount)}</div>
+          </div>`
+          )
+          .join("");
+      }
+
+      // Transactions
+      const txList = document.getElementById("tx-list");
+      const txs = user.transactions || [];
+      if (txs.length === 0) {
+        txList.innerHTML = `<div class="tx-sub">No transactions yet. Claim your welcome bonus or send a @PayTag transfer.</div>`;
+      } else {
+        txList.innerHTML = txs
+          .map(
+            (t) => `
+          <div class="tx-item">
+            <div>
+              <div><strong>${t.title}</strong></div>
+              <div class="tx-sub">${t.detail} • ${t.date}</div>
+            </div>
+            <div class="${t.delta >= 0 ? "amt-pos" : "amt-neg"}">
+              ${t.delta >= 0 ? "+" : "-"}${fmt(Math.abs(t.delta))}
+            </div>
+          </div>`
+          )
+          .join("");
+      }
+    }
+
+    // Profile dropdown menu controls
+    document.getElementById("profile-menu-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      appState.menuOpen = !appState.menuOpen;
+      render();
+    });
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("profile-menu-wrap");
+      if (appState.menuOpen && wrap && !wrap.contains(e.target)) {
+        appState.menuOpen = false;
+        render();
+      }
+    });
+
+    document.getElementById("nav-dashboard").addEventListener("click", () => setActiveTab("dashboard"));
+    document.getElementById("nav-settings").addEventListener("click", () => setActiveTab("settings"));
+    document.getElementById("dropdown-dashboard-btn").addEventListener("click", () => setActiveTab("dashboard"));
+    document.getElementById("dropdown-settings-btn").addEventListener("click", () => setActiveTab("settings"));
+
+    function handleSignOut() {
+      appState.activeTab = "dashboard";
+      saveActiveSession(null);
+      showToast("Signed out");
+      render();
+    }
+
+    document.getElementById("dropdown-logout-btn").addEventListener("click", handleSignOut);
+
+    // Save profile settings edits
+    document.getElementById("profile-settings-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("settings-msg");
+      const updatedFullName = document.getElementById("settings-fullname").value.trim();
+      const updatedEmail = document.getElementById("settings-email").value.trim().toLowerCase();
+      const updatedPaytag = normalizeTag(document.getElementById("settings-paytag").value);
+
+      if (!updatedFullName || !updatedEmail) {
+        msg.className = "auth-msg error";
+        msg.textContent = "Full name and email are required.";
+        return;
+      }
+
+      const current = getActiveUser();
+      const currentEmail = String(current?.email || "").toLowerCase();
+      const users = loadUsers();
+      if (users.some((u) => u.email.toLowerCase() === updatedEmail && u.email.toLowerCase() !== currentEmail)) {
+        msg.className = "auth-msg error";
+        msg.textContent = "That email address is already used by another account.";
+        return;
+      }
+      if (users.some((u) => u.paytag.toLowerCase() === updatedPaytag.toLowerCase() && u.email.toLowerCase() !== currentEmail)) {
+        msg.className = "auth-msg error";
+        msg.textContent = `That @PayTag (${updatedPaytag}) is already taken.`;
+        return;
+      }
+
+      updateActiveUser((u) => {
+        u.fullName = updatedFullName;
+        u.name = updatedFullName;
+        u.email = updatedEmail;
+        u.paytag = updatedPaytag;
+        u.initials = getInitials(updatedFullName);
+      });
+
+      msg.className = "auth-msg ok";
+      msg.textContent = "Profile saved!";
+      showToast(`Updated profile for ${updatedFullName} (${getInitials(updatedFullName)})`);
+      render();
+    });
+
+    // Tabs: Login vs Sign Up
+    const tabLogin = document.getElementById("tab-login");
+    const tabSignup = document.getElementById("tab-signup");
+    const loginForm = document.getElementById("login-form");
+    const signupForm = document.getElementById("signup-form");
+
+    tabLogin.addEventListener("click", () => {
+      tabLogin.classList.add("active");
+      tabSignup.classList.remove("active");
+      loginForm.classList.remove("hidden");
+      signupForm.classList.add("hidden");
+      document.getElementById("login-msg").textContent = "";
+    });
+
+    tabSignup.addEventListener("click", () => {
+      tabSignup.classList.add("active");
+      tabLogin.classList.remove("active");
+      signupForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+      document.getElementById("signup-msg").textContent = "";
+    });
+
+    // Sign Up
+    signupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("signup-msg");
+      const fullName = document.getElementById("signup-name").value.trim();
+      const paytag = normalizeTag(document.getElementById("signup-paytag").value);
+      const email = document.getElementById("signup-email").value.trim().toLowerCase();
+      const password = document.getElementById("signup-password").value;
+
+      if (!fullName) {
+        msg.className = "auth-msg error";
+        msg.textContent = "Please enter your full name.";
+        return;
+      }
+
+      const users = loadUsers();
+      if (users.some((u) => u.email.toLowerCase() === email)) {
+        msg.className = "auth-msg error";
+        msg.textContent = "An account with that email already exists. Please log in.";
+        return;
+      }
+      if (users.some((u) => u.paytag.toLowerCase() === paytag.toLowerCase())) {
+        msg.className = "auth-msg error";
+        msg.textContent = `That @PayTag (${paytag}) is already taken. Try another handle.`;
+        return;
+      }
+
+      const newUser = {
+        fullName,
+        name: fullName,
+        initials: getInitials(fullName),
+        paytag,
+        email,
+        password,
+        balance: 0,
+        totalSent: 0,
+        totalWithdrawn: 0,
+        isNewAccount: true,
+        canClaimBonus: true,
+        bonusClaimed: false,
+        transactions: [
+          {
+            title: "Account Created",
+            detail: `${fullName} • ${paytag}`,
+            delta: 0,
+            date: new Date().toLocaleDateString(),
+          },
+        ],
+      };
+
+      users.push(newUser);
+      appState.users = users;
+      appState.currentUser = newUser;
+      appState.activeTab = "dashboard";
+      saveUsers(users);
+      saveActiveSession(newUser);
+      signupForm.reset();
+      msg.className = "auth-msg ok";
+      msg.textContent = "Account created!";
+      showToast(`Welcome, ${fullName} (${getInitials(fullName)})`);
+      render();
+    });
+
+    // Login
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("login-msg");
+      const rawId = document.getElementById("login-identifier").value.trim().toLowerCase();
+      const normalizedId = rawId.startsWith("@") ? rawId : normalizeTag(rawId);
+      const password = document.getElementById("login-password").value;
+
+      const users = loadUsers();
+      const found = users.find(
+        (u) =>
+          (u.email.toLowerCase() === rawId || u.paytag.toLowerCase() === normalizedId) &&
+          u.password === password
+      );
+
+      if (!found) {
+        msg.className = "auth-msg error";
+        msg.textContent = "Invalid email/@PayTag or password. Sign up if you need a new account.";
+        return;
+      }
+
+      appState.activeTab = "dashboard";
+      saveActiveSession(found);
+      loginForm.reset();
+      msg.textContent = "";
+      showToast(`Welcome back, ${found.fullName || found.name}`);
+      render();
+    });
+
+    // Quick sample credentials helper
+    document.getElementById("fill-demo-btn").addEventListener("click", () => {
+      const users = loadUsers();
+      const sampleEmail = "member@example.com";
+      if (!users.some((u) => u.email.toLowerCase() === sampleEmail)) {
+        users.push({
+          fullName: "Jordan Taylor",
+          name: "Jordan Taylor",
+          initials: "JT",
+          paytag: "@jordantaylor",
+          email: sampleEmail,
+          password: "earnpay123",
+          balance: 540,
+          totalSent: 270,
+          totalWithdrawn: 0,
+          isNewAccount: false,
+          canClaimBonus: false,
+          bonusClaimed: true,
+          transactions: [
+            {
+              title: "Initial Deposit",
+              detail: "Wallet funded",
+              delta: 540,
+              date: new Date().toLocaleDateString(),
+            },
+          ],
+        });
+        saveUsers(users);
+      }
+      document.getElementById("login-identifier").value = sampleEmail;
+      document.getElementById("login-password").value = "earnpay123";
+      showToast("Sample credentials filled");
+    });
+
+    // Claim $10,000 bonus (restricted strictly to newly created accounts)
+    document.getElementById("claim-bonus-btn").addEventListener("click", () => {
+      const current = getActiveUser();
+      if (!current || !current.isNewAccount || !current.canClaimBonus || current.bonusClaimed) {
+        showToast("The welcome bonus is only available right after creating a new account.");
+        return;
+      }
+      const updated = updateActiveUser((u) => {
+        if (!u.isNewAccount || !u.canClaimBonus || u.bonusClaimed) return;
+        u.bonusClaimed = true;
+        u.canClaimBonus = false;
+        u.balance = Number(u.balance || 0) + 10000;
+        u.transactions.unshift({
+          title: "New User Welcome Bonus",
+          detail: "One-time new-account bonus credited",
+          delta: 10000,
+          date: new Date().toLocaleDateString(),
+        });
+      });
+      if (updated && updated.bonusClaimed) {
+        showToast("$10,000.00 bonus added to your balance!");
+        render();
+      }
+    });
+
+    // Transfer via @PayTag
+    document.getElementById("transfer-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const recipient = normalizeTag(document.getElementById("transfer-tag").value);
+      const amount = parseFloat(document.getElementById("transfer-amount").value);
+      const note = document.getElementById("transfer-note").value.trim() || "@PayTag transfer";
+
+      const current = getActiveUser();
+      if (!current) return;
+      if (isNaN(amount) || amount <= 0) {
+        showToast("Enter a valid transfer amount.");
+        return;
+      }
+      if (amount > Number(current.balance || 0)) {
+        showToast("Insufficient available balance.");
+        return;
+      }
+
+      updateActiveUser((u) => {
+        u.balance = Number(u.balance) - amount;
+        u.totalSent = Number(u.totalSent || 0) + amount;
+        u.transactions.unshift({
+          title: `Sent to ${recipient}`,
+          detail: note,
+          delta: -amount,
+          date: new Date().toLocaleDateString(),
+        });
+      });
+
+      e.target.reset();
+      showToast(`Sent ${fmt(amount)} to ${recipient}`);
+      render();
+    });
+
+    // Withdraw to bank
+    document.getElementById("withdraw-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const bank = document.getElementById("withdraw-bank").value;
+      const amount = parseFloat(document.getElementById("withdraw-amount").value);
+      const last4 = document.getElementById("withdraw-account").value.trim();
+
+      const current = getActiveUser();
+      if (!current) return;
+      if (isNaN(amount) || amount <= 0) {
+        showToast("Enter a valid withdrawal amount.");
+        return;
+      }
+      if (amount > Number(current.balance || 0)) {
+        showToast("Insufficient available balance for withdrawal.");
+        return;
+      }
+
+      updateActiveUser((u) => {
+        u.balance = Number(u.balance) - amount;
+        u.totalWithdrawn = Number(u.totalWithdrawn || 0) + amount;
+        u.transactions.unshift({
+          title: `Withdrawal to ${bank}`,
+          detail: `Account •••• ${last4}`,
+          delta: -amount,
+          date: new Date().toLocaleDateString(),
+        });
+      });
+
+      e.target.reset();
+      showToast(`Withdrawal of ${fmt(amount)} submitted`);
+      render();
+    });
+
+    // Global bank region -> country catalog & searchable worldwide banks
+    const GLOBAL_REGIONS = {
+      "North America": ["United States", "Canada", "Mexico"],
+      "Europe": [
+        "United Kingdom", "Germany", "France", "Spain", "Italy", "Netherlands", "Sweden",
+        "Norway", "Denmark", "Finland", "Switzerland", "Ireland", "Portugal", "Belgium",
+        "Austria", "Poland", "Czechia", "Greece", "Hungary", "Romania", "Croatia",
+        "Slovakia", "Estonia"
+      ],
+      "Asia Pacific": [
+        "Japan", "Singapore", "Australia", "South Korea", "India", "New Zealand",
+        "Hong Kong", "Thailand", "Malaysia", "Indonesia", "Vietnam", "Philippines",
+        "Taiwan", "Sri Lanka", "Pakistan", "Bangladesh"
+      ],
+      "Middle East": [
+        "United Arab Emirates", "Saudi Arabia", "Qatar", "Bahrain", "Kuwait", "Oman",
+        "Jordan", "Israel", "Turkey", "Egypt"
+      ],
+      "Africa": [
+        "Nigeria", "South Africa", "Kenya", "Ghana", "Rwanda", "Uganda", "Tanzania",
+        "Ethiopia", "Morocco", "Senegal", "Ivory Coast", "Botswana", "Namibia", "Mauritius"
+      ],
+      "South America": [
+        "Brazil", "Argentina", "Chile", "Colombia", "Peru", "Uruguay", "Ecuador",
+        "Paraguay", "Bolivia", "Venezuela"
+      ],
+      "Central America & Caribbean": [
+        "Costa Rica", "Panama", "Jamaica", "Dominican Republic", "Bahamas", "Barbados",
+        "Trinidad and Tobago", "Guatemala", "Honduras", "El Salvador"
+      ]
+    };
+
+    const WORLDWIDE_BANKS = [
+      { name: "Bank of America", region: "North America", country: "United States" },
+      { name: "JPMorgan Chase", region: "North America", country: "United States" },
+      { name: "BMO Bank", region: "North America", country: "Canada" },
+      { name: "Royal Bank of Canada (RBC)", region: "North America", country: "Canada" },
+      { name: "BBVA México", region: "North America", country: "Mexico" },
+      { name: "Barclays", region: "Europe", country: "United Kingdom" },
+      { name: "HSBC UK", region: "Europe", country: "United Kingdom" },
+      { name: "Deutsche Bank", region: "Europe", country: "Germany" },
+      { name: "BNP Paribas", region: "Europe", country: "France" },
+      { name: "UBS", region: "Europe", country: "Switzerland" },
+      { name: "DBS Bank", region: "Asia Pacific", country: "Singapore" },
+      { name: "Commonwealth Bank", region: "Asia Pacific", country: "Australia" },
+      { name: "MUFG Bank", region: "Asia Pacific", country: "Japan" },
+      { name: "Emirates NBD", region: "Middle East", country: "United Arab Emirates" },
+      { name: "Al Rajhi Bank", region: "Middle East", country: "Saudi Arabia" },
+      { name: "Standard Bank", region: "Africa", country: "South Africa" },
+      { name: "Equity Bank", region: "Africa", country: "Kenya" },
+      { name: "Itaú Unibanco", region: "South America", country: "Brazil" },
+      { name: "Banco de Chile", region: "South America", country: "Chile" },
+      { name: "Banco General", region: "Central America & Caribbean", country: "Panama" }
+    ];
+
+    const regionSelect = document.getElementById("global-region-select");
+    const countrySelect = document.getElementById("global-country-select");
+    const bankSearchInput = document.getElementById("global-bank-search");
+    const bankSuggestionsEl = document.getElementById("global-bank-suggestions");
+    const selectedBankInput = document.getElementById("global-selected-bank");
+
+    function populateCountriesForRegion(region, preferredCountry = "") {
+      countrySelect.innerHTML = `<option value="">Choose country</option>`;
+      const list = GLOBAL_REGIONS[region] || [];
+      list.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        if (preferredCountry && preferredCountry === c) opt.selected = true;
+        countrySelect.appendChild(opt);
+      });
+    }
+
+    function renderWorldwideBankMatches() {
+      const q = (bankSearchInput.value || "").trim().toLowerCase();
+      const activeRegion = regionSelect.value;
+      const matches = WORLDWIDE_BANKS.filter((b) => {
+        const matchesText =
+          !q ||
+          b.name.toLowerCase().includes(q) ||
+          b.country.toLowerCase().includes(q) ||
+          b.region.toLowerCase().includes(q);
+        const matchesRegion = !activeRegion || q || b.region === activeRegion;
+        return matchesText && matchesRegion;
+      }).slice(0, 6);
+
+      bankSuggestionsEl.innerHTML = matches
+        .map(
+          (b) =>
+            `<button type="button" class="bank-chip" data-bank="${b.name}" data-region="${b.region}" data-country="${b.country}">${b.name} (${b.country})</button>`
+        )
+        .join("");
+
+      bankSuggestionsEl.querySelectorAll(".bank-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const bankName = chip.getAttribute("data-bank");
+          const bankRegion = chip.getAttribute("data-region");
+          const bankCountry = chip.getAttribute("data-country");
+          selectedBankInput.value = bankName;
+          regionSelect.value = bankRegion;
+          populateCountriesForRegion(bankRegion, bankCountry);
+          showToast(`Selected ${bankName} (${bankCountry})`);
+        });
+      });
+    }
+
+    regionSelect.addEventListener("change", () => {
+      populateCountriesForRegion(regionSelect.value);
+      renderWorldwideBankMatches();
+    });
+
+    bankSearchInput.addEventListener("input", () => {
+      if (bankSearchInput.value.trim() && !selectedBankInput.value.trim()) {
+        selectedBankInput.value = bankSearchInput.value.trim();
+      }
+      renderWorldwideBankMatches();
+    });
+
+    document.getElementById("global-bank-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const region = regionSelect.value;
+      const country = countrySelect.value;
+      const accountNumber = document.getElementById("global-account-number").value.trim();
+      const routingNumber = document.getElementById("global-routing-number").value.trim();
+      const bankName =
+        selectedBankInput.value.trim() || bankSearchInput.value.trim() || "Global Bank";
+      const amount = parseFloat(document.getElementById("global-payout-amount").value);
+
+      const current = getActiveUser();
+      if (!current) return;
+      if (!region || !country) {
+        showToast("Please select a region and country.");
+        return;
+      }
+      if (!accountNumber || !routingNumber) {
+        showToast("Please enter both account number and routing number.");
+        return;
+      }
+      if (isNaN(amount) || amount <= 0) {
+        showToast("Enter a valid payout amount.");
+        return;
+      }
+      if (amount > Number(current.balance || 0)) {
+        showToast("Insufficient available balance.");
+        return;
+      }
+
+      const maskedAcct =
+        accountNumber.length > 4 ? "•••• " + accountNumber.slice(-4) : accountNumber;
+
+      updateActiveUser((u) => {
+        u.balance = Number(u.balance) - amount;
+        u.totalWithdrawn = Number(u.totalWithdrawn || 0) + amount;
+        u.transactions.unshift({
+          title: `Global Payout · ${bankName}`,
+          detail: `${country} (${region}) • Acct ${maskedAcct} • Routing ${routingNumber}`,
+          delta: -amount,
+          date: new Date().toLocaleDateString(),
+        });
+      });
+
+      e.target.reset();
+      populateCountriesForRegion("");
+      renderWorldwideBankMatches();
+      showToast(`Global payout of ${fmt(amount)} submitted to ${bankName}`);
+      render();
+    });
+
+    renderWorldwideBankMatches();
+
+    // Withdrawal Method flow (image_ae8837.jpg)
+    const MIN_WITHDRAWAL = 1000;
+    const methodSelect = document.getElementById("withdraw-method-select");
+    const methodBadge = document.getElementById("withdraw-method-badge");
+    const destLabel = document.getElementById("withdraw-destination-label");
+    const destInput = document.getElementById("withdraw-destination-input");
+    const methodWithdrawMsg = document.getElementById("method-withdraw-msg");
+
+    const METHOD_META = {
+      "Bank Account": {
+        badge: "B",
+        label: "Bank Account / Routing Details",
+        placeholder: "Enter account number or routing/details",
+      },
+      "Chime": {
+        badge: "C",
+        label: "Chime $ChimeSign or Email",
+        placeholder: "$yourchimesign or you@example.com",
+      },
+      "PayPal": {
+        badge: "P",
+        label: "PayPal Email or @Handle",
+        placeholder: "you@example.com or @paypalhandle",
+      },
+      "Cash App": {
+        badge: "$",
+        label: "Cash App $Cashtag",
+        placeholder: "$yourcashtag",
+      },
+      "Venmo": {
+        badge: "V",
+        label: "Venmo @Username or Phone",
+        placeholder: "@yourvenmo",
+      },
+      "Apple Pay": {
+        badge: "A",
+        label: "Apple Cash Email or Phone",
+        placeholder: "you@icloud.com or phone number",
+      },
+      "Zelle": {
+        badge: "Z",
+        label: "Zelle Enrolled Email or Mobile",
+        placeholder: "you@example.com or mobile number",
+      },
+      "Interac e-Transfer (Canada)": {
+        badge: "I",
+        label: "Interac Recipient Email",
+        placeholder: "recipient@example.ca",
+      },
+      "Wise": {
+        badge: "W",
+        label: "Wise Email or IBAN / Account Details",
+        placeholder: "you@example.com or IBAN/account number",
+      },
+    };
+
+    function syncWithdrawalMethodUI() {
+      const m = methodSelect.value;
+      const cfg = METHOD_META[m] || {
+        badge: m.slice(0, 1).toUpperCase() || "W",
+        label: `${m} Destination`,
+        placeholder: `Enter ${m} details`,
+      };
+      methodBadge.textContent = cfg.badge;
+      destLabel.textContent = cfg.label;
+      destInput.placeholder = cfg.placeholder;
+    }
+
+    methodSelect.addEventListener("change", syncWithdrawalMethodUI);
+    syncWithdrawalMethodUI();
+
+    document.getElementById("method-withdraw-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      methodWithdrawMsg.textContent = "";
+      methodWithdrawMsg.className = "auth-msg";
+
+      const amount = parseFloat(document.getElementById("withdraw-method-amount").value);
+      const method = methodSelect.value;
+      const destination = destInput.value.trim();
+
+      const current = getActiveUser();
+      if (!current) return;
+
+      if (isNaN(amount) || amount < MIN_WITHDRAWAL) {
+        methodWithdrawMsg.className = "auth-msg error";
+        methodWithdrawMsg.textContent = `Minimum withdrawal is ${fmt(MIN_WITHDRAWAL)}.`;
+        showToast(`Minimum withdrawal is ${fmt(MIN_WITHDRAWAL)}`);
+        return;
+      }
+
+      if (amount > Number(current.balance || 0)) {
+        methodWithdrawMsg.className = "auth-msg error";
+        methodWithdrawMsg.textContent = "Insufficient available balance.";
+        showToast("Insufficient available balance.");
+        return;
+      }
+
+      if (!destination) {
+        methodWithdrawMsg.className = "auth-msg error";
+        methodWithdrawMsg.textContent = "Please enter your payout destination.";
+        return;
+      }
+
+      const dateStr = new Date().toLocaleDateString();
+
+      updateActiveUser((u) => {
+        u.balance = Number(u.balance) - amount;
+        u.totalWithdrawn = Number(u.totalWithdrawn || 0) + amount;
+        u.withdrawals = Array.isArray(u.withdrawals) ? u.withdrawals : [];
+        u.withdrawals.unshift({
+          method,
+          destination,
+          amount,
+          status: "Submitted",
+          date: dateStr,
+        });
+        u.transactions.unshift({
+          title: `Withdrawal · ${method}`,
+          detail: destination,
+          delta: -amount,
+          date: dateStr,
+        });
+      });
+
+      e.target.reset();
+      syncWithdrawalMethodUI();
+      methodWithdrawMsg.className = "auth-msg ok";
+      methodWithdrawMsg.textContent = `Withdrawal of ${fmt(amount)} via ${method} submitted.`;
+      showToast(`Withdrawal of ${fmt(amount)} via ${method} submitted`);
+      render();
+    });
+
+    // Account verification code handler (image_e4eb9f.jpg)
+    const EARNPAY_VERIFICATION_CODE = "EP-849201-736410";
+
+    document.getElementById("account-verify-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("account-verify-msg");
+      const codeInput = document.getElementById("account-verify-code-input");
+      const entered = (codeInput.value || "").trim().toUpperCase();
+      const current = getActiveUser();
+      if (!current) return;
+
+      if (current.accountFrozen) {
+        msgEl.className = "auth-msg error";
+        msgEl.textContent = "This account is frozen due to an incorrect verification code.";
+        showToast("Account is frozen.");
+        render();
+        return;
+      }
+
+      if (entered === EARNPAY_VERIFICATION_CODE) {
+        updateActiveUser((u) => {
+          u.accountVerified = true;
+          u.accountFrozen = false;
+          u.transactions.unshift({
+            title: "Account Verified",
+            detail: `Verified with code ${EARNPAY_VERIFICATION_CODE}`,
+            delta: 0,
+            date: new Date().toLocaleDateString(),
+          });
+        });
+        codeInput.value = "";
+        msgEl.className = "auth-msg ok";
+        msgEl.textContent = "Account verified! You can now withdraw funds.";
+        showToast("Account verified!");
+        render();
+      } else {
+        updateActiveUser((u) => {
+          u.accountVerified = false;
+          u.accountFrozen = true;
+          u.transactions.unshift({
+            title: "Account Frozen",
+            detail: "Incorrect verification code entered",
+            delta: 0,
+            date: new Date().toLocaleDateString(),
+          });
+        });
+        codeInput.value = "";
+        msgEl.className = "auth-msg error";
+        msgEl.textContent = "Incorrect verification code — your account has been frozen.";
+        showToast("Incorrect code — account frozen.");
+        render();
+      }
+    });
+
+    // Theme & Winter toggles
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const prefs = getPrefs();
+      savePrefs({ ...prefs, theme: prefs.theme === "light" ? "dark" : "light" });
+    });
+
+    document.getElementById("snow-toggle").addEventListener("click", () => {
+      const prefs = getPrefs();
+      savePrefs({ ...prefs, snow: !prefs.snow });
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyPrefs(getPrefs());
+      restoreSessionOnLoad();
+      render();
+    });
+
+    applyPrefs(getPrefs());
+    restoreSessionOnLoad();
+    render();
+  </script>
+</body>
+</html>
